@@ -650,10 +650,10 @@
       { symbol: 'HINOON', name: 'Hinoon Labs' },
     ];
 
-    // CORS proxy
-    // Note: If using cors-anywhere, you may need to visit https://cors-anywhere.herokuapp.com/corsdemo to unlock it
-    const CORS_PROXY = 'https://psx-proxy.vercel.app/';
-    const PSX_BASE   = 'https://dps.psx.com.pk/company/';
+    // CORS proxy. Same-origin is used by server.js; the Vercel URL is for
+    // static/file deployments where /proxy/psx does not exist.
+    const PSX_PROXY_BASE = 'https://psx-proxy-beryl.vercel.app/api/psx/';
+    const PSX_BASE       = 'https://dps.psx.com.pk/company/';
 
     // ─────────────────────────────────────────────
     // COINGECKO CRYPTO & METALS CONFIG
@@ -684,20 +684,10 @@
       // Fetch each stock in parallel
       const promises = PSX_STOCKS.map(async ({ symbol }) => {
         try {
-          // Build proxied URL
-          const targetUrl = `${PSX_BASE}${symbol}`;
-          // cors-anywhere expects the URL unencoded
-          const fetchUrl  = `${CORS_PROXY}${targetUrl}`;
-
-          const resp = await fetch(fetchUrl, {
-            signal: AbortSignal.timeout(12000),
-            headers: { 'x-requested-with': 'XMLHttpRequest' }
-          });
-
-          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          // Try same-origin proxy first, then hosted proxy, then direct PSX.
+          const html = await fetchPSXPage(symbol);
 
           // The PSX page returns HTML — parse it to extract price data
-          const html = await resp.text();
 
           // Parse current price from the HTML
           // dps.psx.com.pk/company/MEBL returns an HTML page with price info
@@ -724,6 +714,40 @@
       return results;
     }
 
+    async function fetchPSXPage(symbol) {
+      const encodedSymbol = encodeURIComponent(symbol);
+      const sameOriginAvailable = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+      const urls = [
+        ...(sameOriginAvailable ? [`/proxy/psx/${encodedSymbol}`] : []),
+        `${PSX_PROXY_BASE}${encodedSymbol}`,
+        `${PSX_BASE}${encodedSymbol}`,
+      ];
+
+      const errors = [];
+
+      for (const url of urls) {
+        try {
+          const resp = await fetch(url, {
+            signal: AbortSignal.timeout(12000),
+            headers: { 'x-requested-with': 'XMLHttpRequest' },
+          });
+
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+          const html = await resp.text();
+          if (!html.includes('quote__close')) {
+            throw new Error('Quote markup missing');
+          }
+
+          return html;
+        } catch (err) {
+          errors.push(`${url}: ${err.message}`);
+        }
+      }
+
+      throw new Error(errors.join(' | '));
+    }
+
 
     // ═════════════════════════════════════════════
     //  PARSE PSX HTML RESPONSE
@@ -745,7 +769,7 @@
         // Try to find the current price
         // Pattern 1: Look for quote__close or similar price element
         const pricePatterns = [
-          /quote__close[^>]*>\s*([0-9,]+\.?\d*)/i,
+          /quote__close[^>]*>\s*(?:Rs\.?\s*)?([0-9,]+\.?\d*)/i,
           /Current\s*Price[^>]*>\s*([0-9,]+\.?\d*)/i,
           /class="[^"]*price[^"]*"[^>]*>\s*([0-9,]+\.?\d*)/i,
           /Rs\.?\s*([0-9,]+\.?\d*)/i,

@@ -7,7 +7,7 @@ function parsePSXHtml(html, symbol) {
 
   try {
     const pricePatterns = [
-      /quote__close[^>]*>\s*([0-9,]+\.?\d*)/i,
+      /quote__close[^>]*>\s*(?:Rs\.?\s*)?([0-9,]+\.?\d*)/i,
       /Current\s*Price[^>]*>\s*([0-9,]+\.?\d*)/i,
       /class="[^"]*price[^"]*"[^>]*>\s*([0-9,]+\.?\d*)/i,
       /Rs\.?\s*([0-9,]+\.?\d*)/i,

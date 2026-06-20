@@ -2,18 +2,18 @@
   "version": 2,
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/api/(.*)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Access-Control-Allow-Methods", "value": "GET, OPTIONS" },
-        { "key": "Access-Control-Allow-Headers", "value": "Accept, Content-Type, Authorization" }
+        { "key": "Access-Control-Allow-Headers", "value": "Accept, Content-Type, Authorization, X-Requested-With" }
       ]
     }
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "https://dps.psx.com.pk/$1"
+      "source": "/company/:symbol",
+      "destination": "/api/psx/:symbol"
     }
   ]
 }
