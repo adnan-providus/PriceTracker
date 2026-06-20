@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0a0a0f">
+  <meta name="description" content="Real-time 9-matrix price tracker for Pakistan stocks, crypto, and commodities">
+  <title>9-Matrix Price Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ═══════════════════════════════════════════
+       CSS RESET & BASE
+       ═══════════════════════════════════════════ */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-card: rgba(255, 255, 255, 0.04);
+      --bg-card-hover: rgba(255, 255, 255, 0.07);
+      --border-card: rgba(255, 255, 255, 0.08);
+      --text-primary: #f0f0f5;
+      --text-secondary: rgba(255, 255, 255, 0.55);
+      --text-muted: rgba(255, 255, 255, 0.35);
+      --green: #00e676;
+      --green-bg: rgba(0, 230, 118, 0.1);
+      --red: #ff5252;
+      --red-bg: rgba(255, 82, 82, 0.1);
+      --accent-stocks: #6c63ff;
+      --accent-crypto: #00bcd4;
+      --accent-commodity: #ffab40;
+      --shimmer: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.04) 50%, transparent 100%);
+      --safe-top: env(safe-area-inset-top, 20px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding: calc(var(--safe-top) + 8px) 12px calc(var(--safe-bottom) + 8px);
+      min-height: 100dvh;
+    }
+
+    /* ═══════════════════════════════════════════
+       AMBIENT BACKGROUND GLOW
+       ═══════════════════════════════════════════ */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -40%;
+      left: -20%;
+      width: 140%;
+      height: 140%;
+      background:
+        radial-gradient(ellipse 600px 400px at 20% 20%, rgba(108, 99, 255, 0.07) 0%, transparent 70%),
+        radial-gradient(ellipse 500px 350px at 80% 80%, rgba(0, 188, 212, 0.05) 0%, transparent 70%),
+        radial-gradient(ellipse 400px 300px at 50% 50%, rgba(255, 171, 64, 0.03) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ═══════════════════════════════════════════
+       HEADER
+       ═══════════════════════════════════════════ */
+    .header {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 4px 12px;
+    }
+
+    .header-left h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #f0f0f5 0%, rgba(255,255,255,0.6) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-left .subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-card);
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    .status-dot.error {
+      background: var(--red);
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.4); }
+      50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(0, 230, 118, 0); }
+    }
+
+    /* ═══════════════════════════════════════════
+       SECTION HEADERS
+       ═══════════════════════════════════════════ */
+    .section-header {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 4px 8px;
+    }
+
+    .section-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+
+    .section-icon.stocks { background: rgba(108, 99, 255, 0.15); }
+    .section-icon.crypto { background: rgba(0, 188, 212, 0.15); }
+    .section-icon.commodity { background: rgba(255, 171, 64, 0.15); }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .section-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--border-card) 0%, transparent 100%);
+    }
+
+    /* ═══════════════════════════════════════════
+       3x3 GRID
+       ═══════════════════════════════════════════ */
+    .grid-row {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    /* For the last row with only 2 items */
+    .grid-row.two-col {
+      grid-template-columns: repeat(2, 1fr);
+      max-width: 66.666%;
+    }
+
+    /* ═══════════════════════════════════════════
+       PRICE CARD
+       ═══════════════════════════════════════════ */
+    .price-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      padding: 14px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.3s ease, transform 0.2s ease, border-color 0.3s ease;
+      cursor: default;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .price-card:active {
+      transform: scale(0.97);
+      background: var(--bg-card-hover);
+    }
+
+    /* Top accent line */
+    .price-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 12px;
+      right: 12px;
+      height: 2px;
+      border-radius: 0 0 2px 2px;
+      opacity: 0.6;
+      transition: opacity 0.3s ease;
+    }
+
+    .price-card.stock::before { background: var(--accent-stocks); }
+    .price-card.crypto::before { background: var(--accent-crypto); }
+    .price-card.commodity::before { background: var(--accent-commodity); }
+
+    .price-card:active::before { opacity: 1; }
+
+    /* Card header */
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ticker {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--text-primary);
+    }
+
+    .card-icon {
+      font-size: 14px;
+      opacity: 0.7;
+    }
+
+    .asset-name {
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--text-muted);
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Price display */
+    .price-value {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-value.loading {
+      width: 70%;
+      height: 20px;
+      background: var(--shimmer);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 4px;
+      color: transparent;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    /* Change badge */
+    .change-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      width: fit-content;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .change-badge.up {
+      color: var(--green);
+      background: var(--green-bg);
+    }
+
+    .change-badge.down {
+      color: var(--red);
+      background: var(--red-bg);
+    }
+
+    .change-badge.neutral {
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .change-arrow {
+      font-size: 8px;
+    }
+
+    /* Error state */
+    .price-card.error-state .price-value {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* ═══════════════════════════════════════════
+       FOOTER / REFRESH INFO
+       ═══════════════════════════════════════════ */
+    .footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 16px 0 4px;
+    }
+
+    .last-updated {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .refresh-bar {
+      margin: 8px auto 0;
+      width: 120px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .refresh-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-stocks), var(--accent-crypto));
+      border-radius: 3px;
+      transition: width 1s linear;
+    }
+
+    /* Manual refresh button */
+    .refresh-btn {
+      margin: 12px auto 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--border-card);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .refresh-btn:active {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .refresh-btn .spin {
+      display: inline-block;
+      transition: transform 0.5s ease;
+    }
+
+    .refresh-btn.refreshing .spin {
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* ═══════════════════════════════════════════
+       FLASH ANIMATION ON PRICE CHANGE
+       ═══════════════════════════════════════════ */
+    @keyframes flash-green {
+      0% { background: var(--green-bg); border-color: rgba(0, 230, 118, 0.2); }
+      100% { background: var(--bg-card); border-color: var(--border-card); }
+    }
+
+    @keyframes flash-red {
+      0% { background: var(--red-bg); border-color: rgba(255, 82, 82, 0.2); }
+      100% { background: var(--bg-card); border-color: var(--border-card); }
+    }
+
+    .price-card.flash-up {
+      animation: flash-green 1s ease-out;
+    }
+
+    .price-card.flash-down {
+      animation: flash-red 1s ease-out;
+    }
+
+    /* ═══════════════════════════════════════════
+       RESPONSIVE — larger phones / small tablets
+       ═══════════════════════════════════════════ */
+    @media (min-width: 420px) {
+      .price-card { padding: 16px 14px 14px; }
+      .price-value { font-size: 19px; }
+      .ticker { font-size: 14px; }
+    }
+
+    @media (min-width: 768px) {
+      body { max-width: 540px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       HEADER
+       ═══════════════════════════════════════════ -->
+  <header class="header">
+    <div class="header-left">
+      <h1>Price Tracker</h1>
+      <div class="subtitle">Stocks · Crypto · Commodities</div>
+    </div>
+    <div class="status-badge" id="statusBadge">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Connecting</span>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════
+       ROW 1: PAKISTAN STOCKS (PSX)
+       ═══════════════════════════════════════════ -->
+  <div class="section-header">
+    <div class="section-icon stocks">📊</div>
+    <span class="section-label">PSX Stocks</span>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="grid-row" id="stocksRow">
+    <!-- MEBL -->
+    <div class="price-card stock" id="card-MEBL">
+      <div class="card-head">
+        <span class="ticker">MEBL</span>
+        <span class="card-icon">🏦</span>
+      </div>
+      <div class="asset-name">Meezan Bank</div>
+      <div class="price-value loading" id="price-MEBL">—</div>
+      <div class="change-badge neutral" id="change-MEBL">
+        <span class="change-arrow">●</span> <span>—</span>
+      </div>
+    </div>
+
+    <!-- LUCK -->
+    <div class="price-card stock" id="card-LUCK">
+      <div class="card-head">
+        <span class="ticker">LUCK</span>
+        <span class="card-icon">🏗️</span>
+      </div>
+      <div class="asset-name">Lucky Cement</div>
+      <div class="price-value loading" id="price-LUCK">—</div>
+      <div class="change-badge neutral" id="change-LUCK">
+        <span class="change-arrow">●</span> <span>—</span>
+      </div>
+    </div>
+
+    <!-- DCR -->
+    <div class="price-card stock" id="card-DCR">
+      <div class="card-head">
+        <span class="ticker">DCR</span>
+        <span class="card-icon">🔋</span>
+      </div>
+      <div class="asset-name">Dawood Corp</div>
+      <div class="price-value loading" id="price-DCR">—</div>
+      <div class="change-badge neutral" id="change-DCR">
+        <span class="change-arrow">●</span> <span>—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       ROW 2: CRYPTO (CoinGecko)
+       ═══════════════════════════════════════════ -->
+  <div class="section-header">
+    <div class="section-icon crypto">⛓️</div>
+    <span class="section-label">Crypto</span>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="grid-row" id="cryptoRow">
+    <!-- BTC -->
+    <div class="price-card crypto" id="card-BTC">
+      <div class="card-head">
+        <span class="ticker">BTC</span>
+        <span class="card-icon">₿</span>
+      </div>
+      <div class="asset-name">Bitcoin</div>
+      <div class="price-value loading" id="price-BTC">—</div>
+      <div class="change-badge neutral" id="change-BTC">
+        <span class="change-arrow">●</span> <span>—</span>
+      </div>
+    </div>
+
+    <!-- ETH -->
+    <div class="price-card crypto" id="card-ETH">
+      <div class="card-head">
+        <span class="ticker">ETH</span>
+        <span class="card-icon">◆</span>
+      </div>
+      <div class="asset-name">Ethereum</div>
+      <div class="price-value loading" id="price-ETH">—</div>
+      <div class="change-badge neutral" id="change-ETH">
+        <span class="change-arrow">●</span> <span>—</span>
+      </div>
+    </div>
+
+    <!-- SOL -->
+    <div class="price-card crypto" id="card-SOL">
+      <div class="card-head">
+        <span class="ticker">SOL</span>
+        <span class="card-icon">◎</span>
+      </div>
+      <div class="asset-name">Solana</div>
+      <div class="price-value loading" id="price-SOL">—</div>
+      <div class="change-badge neutral" id="change-SOL">
+        <span class="change-arrow">●</span> <span>—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       ROW 3: COMMODITIES (Gold & Silver — mock)
+       ═══════════════════════════════════════════ -->
+  <div class="section-header">
+    <div class="section-icon commodity">🪙</div>
+    <span class="section-label">Commodities</span>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="grid-row" id="commodityRow">
+    <!-- GOLD -->
+    <div class="price-card commodity" id="card-GOLD">
+      <div class="card-head">
+        <span class="ticker">GOLD</span>
+        <span class="card-icon">🥇</span>
+      </div>
+      <div class="asset-name">Gold / oz</div>
+      <div class="price-value loading" id="price-GOLD">—</div>
+      <div class="change-badge neutral" id="change-GOLD">
+        <span class="change-arrow">●</span> <span>—</span>
+      </div>
+    </div>
+
+    <!-- SILVER -->
+    <div class="price-card commodity" id="card-SILVER">
+      <div class="card-head">
+        <span class="ticker">SILVER</span>
+        <span class="card-icon">🥈</span>
+      </div>
+      <div class="asset-name">Silver / oz</div>
+      <div class="price-value loading" id="price-SILVER">—</div>
+      <div class="change-badge neutral" id="change-SILVER">
+        <span class="change-arrow">●</span> <span>—</span>
+      </div>
+    </div>
+
+    <!-- HINOON — moved here to fill 3rd slot in row 3 -->
+    <div class="price-card stock" id="card-HINOON">
+      <div class="card-head">
+        <span class="ticker">HINOON</span>
+        <span class="card-icon">🏭</span>
+      </div>
+      <div class="asset-name">Hinoon Labs</div>
+      <div class="price-value loading" id="price-HINOON">—</div>
+      <div class="change-badge neutral" id="change-HINOON">
+        <span class="change-arrow">●</span> <span>—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       FOOTER
+       ═══════════════════════════════════════════ -->
+  <footer class="footer">
+    <div class="last-updated" id="lastUpdated">Fetching prices…</div>
+    <div class="refresh-bar">
+      <div class="refresh-bar-fill" id="refreshBarFill"></div>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="manualRefresh()">
+      <span class="spin">↻</span> Refresh Now
+    </button>
+  </footer>
+
+  <!-- ═══════════════════════════════════════════
+       JAVASCRIPT — ALL DATA FETCHING & LOGIC
+       ═══════════════════════════════════════════ -->
+  <script>
+    // ─────────────────────────────────────────────
+    // CONFIGURATION
+    // ─────────────────────────────────────────────
+    const REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+    let refreshTimer = null;
+    let progressTimer = null;
+    let lastPrices = {}; // Cache for flash-on-change detection
+
+    // ─────────────────────────────────────────────
+    // PSX STOCK CONFIGURATION
+    // ─────────────────────────────────────────────
+    // Uses api.allorigins.win as a free CORS proxy to access dps.psx.com.pk
+    // No API key required. Change symbols here to track different stocks.
+    //
+    // ╔══════════════════════════════════════════════════════════╗
+    // ║  FUTURE: SWAP TO CAPITALSTAKE API                       ║
+    // ║                                                         ║
+    // ║  If you get a Bearer token from csapis.com, replace     ║
+    // ║  the fetchPSXStocks() function with:                    ║
+    // ║                                                         ║
+    // ║  const CAPITALSTAKE_TOKEN = 'YOUR_BEARER_TOKEN';        ║
+    // ║  const url = 'https://csapis.com/api/v1/stocks/MEBL';  ║
+    // ║  headers: { 'Authorization': `Bearer ${TOKEN}` }        ║
+    // ║                                                         ║
+    // ║  This removes the need for any CORS proxy.              ║
+    // ╚══════════════════════════════════════════════════════════╝
+
+    const PSX_STOCKS = [
+      { symbol: 'MEBL',   name: 'Meezan Bank' },
+      { symbol: 'LUCK',   name: 'Lucky Cement' },
+      { symbol: 'DCR',    name: 'Dawood Corp' },
+      { symbol: 'HINOON', name: 'Hinoon Labs' },
+    ];
+
+    // CORS proxy
+    // Note: If using cors-anywhere, you may need to visit https://cors-anywhere.herokuapp.com/corsdemo to unlock it
+    const CORS_PROXY = 'https://psx-proxy.vercel.app/';
+    const PSX_BASE   = 'https://dps.psx.com.pk/company/';
+
+    // ─────────────────────────────────────────────
+    // COINGECKO CRYPTO & METALS CONFIG
+    // ─────────────────────────────────────────────
+    // CoinGecko v3 public API — no key required, direct fetch
+    // Using tether-gold and kinesis-silver for real live metal prices
+    const CRYPTO_IDS = {
+      BTC: 'bitcoin',
+      ETH: 'ethereum',
+      SOL: 'solana',
+      GOLD: 'tether-gold',
+      SILVER: 'kinesis-silver',
+    };
+
+    const COINGECKO_URL =
+      'https://api.coingecko.com/api/v3/simple/price' +
+      '?ids=bitcoin,ethereum,solana,tether-gold,kinesis-silver' +
+      '&vs_currencies=usd' +
+      '&include_24hr_change=true';
+
+
+    // ═════════════════════════════════════════════
+    //  FETCH: PAKISTAN STOCKS via CORS PROXY
+    // ═════════════════════════════════════════════
+    async function fetchPSXStocks() {
+      const results = {};
+
+      // Fetch each stock in parallel
+      const promises = PSX_STOCKS.map(async ({ symbol }) => {
+        try {
+          // Build proxied URL
+          const targetUrl = `${PSX_BASE}${symbol}`;
+          // cors-anywhere expects the URL unencoded
+          const fetchUrl  = `${CORS_PROXY}${targetUrl}`;
+
+          const resp = await fetch(fetchUrl, {
+            signal: AbortSignal.timeout(12000),
+            headers: { 'x-requested-with': 'XMLHttpRequest' }
+          });
+
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+          // The PSX page returns HTML — parse it to extract price data
+          const html = await resp.text();
+
+          // Parse current price from the HTML
+          // dps.psx.com.pk/company/MEBL returns an HTML page with price info
+          const priceData = parsePSXHtml(html, symbol);
+          results[symbol] = priceData;
+
+        } catch (err) {
+          console.warn(`PSX fetch failed for ${symbol}:`, err.message);
+
+          // Fallback: use last known price or show unavailable
+          if (lastPrices[symbol] && lastPrices[symbol].price) {
+            results[symbol] = {
+              price: lastPrices[symbol].price,
+              change: lastPrices[symbol].change || 0,
+              stale: true,
+            };
+          } else {
+            results[symbol] = { price: null, change: 0, error: true };
+          }
+        }
+      });
+
+      await Promise.allSettled(promises);
+      return results;
+    }
+
+
+    // ═════════════════════════════════════════════
+    //  PARSE PSX HTML RESPONSE
+    // ═════════════════════════════════════════════
+    function parsePSXHtml(html, symbol) {
+      // dps.psx.com.pk returns a full HTML page.
+      // We parse the relevant data from the page content.
+      //
+      // The page structure contains elements like:
+      //   <div class="quote__close">234.56</div>
+      //   <div class="quote__change">+2.34 (1.01%)</div>
+      //
+      // We use regex to extract these values.
+
+      let price = null;
+      let change = 0;
+
+      try {
+        // Try to find the current price
+        // Pattern 1: Look for quote__close or similar price element
+        const pricePatterns = [
+          /quote__close[^>]*>\s*([0-9,]+\.?\d*)/i,
+          /Current\s*Price[^>]*>\s*([0-9,]+\.?\d*)/i,
+          /class="[^"]*price[^"]*"[^>]*>\s*([0-9,]+\.?\d*)/i,
+          /Rs\.?\s*([0-9,]+\.?\d*)/i,
+          /PKR\s*([0-9,]+\.?\d*)/i,
+          // Generic: find large numbers that look like stock prices
+          /<(?:span|div|td)[^>]*>\s*([0-9]{2,5}\.\d{2})\s*<\//i,
+        ];
+
+        for (const pattern of pricePatterns) {
+          const match = html.match(pattern);
+          if (match) {
+            price = parseFloat(match[1].replace(/,/g, ''));
+            if (price > 0 && price < 100000) break; // Sanity check
+          }
+        }
+
+        // Try to find percentage change
+        const changePatterns = [
+          /quote__change[^>]*>[^(]*\(([+-]?\d+\.?\d*)%\)/i,
+          /Change[^>]*>[^(]*\(([+-]?\d+\.?\d*)%\)/i,
+          /([+-]\d+\.?\d*)%/i,
+        ];
+
+        for (const pattern of changePatterns) {
+          const match = html.match(pattern);
+          if (match) {
+            change = parseFloat(match[1]);
+            break;
+          }
+        }
+      } catch (e) {
+        console.warn(`Parse error for ${symbol}:`, e);
+      }
+
+      // If we couldn't parse a price, return error state
+      if (!price || isNaN(price)) {
+        return { price: null, change: 0, error: true };
+      }
+
+      return { price, change };
+    }
+
+
+    // ═════════════════════════════════════════════
+    //  FETCH: CRYPTO from CoinGecko
+    // ═════════════════════════════════════════════
+    async function fetchCrypto() {
+      const results = {};
+
+      try {
+        const resp = await fetch(COINGECKO_URL, {
+          signal: AbortSignal.timeout(10000),
+        });
+
+        if (!resp.ok) throw new Error(`CoinGecko HTTP ${resp.status}`);
+
+        const data = await resp.json();
+
+        // Map CoinGecko IDs back to our ticker symbols
+        for (const [ticker, geckoId] of Object.entries(CRYPTO_IDS)) {
+          if (data[geckoId]) {
+            results[ticker] = {
+              price: data[geckoId].usd,
+              change: data[geckoId].usd_24h_change || 0,
+            };
+          } else {
+            results[ticker] = { price: null, change: 0, error: true };
+          }
+        }
+      } catch (err) {
+        console.warn('CoinGecko fetch failed:', err.message);
+
+        // Fallback for each crypto
+        for (const ticker of Object.keys(CRYPTO_IDS)) {
+          if (lastPrices[ticker] && lastPrices[ticker].price) {
+            results[ticker] = {
+              price: lastPrices[ticker].price,
+              change: lastPrices[ticker].change || 0,
+              stale: true,
+            };
+          } else {
+            results[ticker] = { price: null, change: 0, error: true };
+          }
+        }
+      }
+
+      return results;
+    }
+
+
+    // ═════════════════════════════════════════════
+    //  UI UPDATE FUNCTIONS
+    // ═════════════════════════════════════════════
+
+    /**
+     * Format a price for display
+     * @param {number|null} price
+     * @param {string} currency - 'USD' or 'PKR'
+     * @returns {string}
+     */
+    function formatPrice(price, currency = 'USD') {
+      if (price === null || price === undefined) return '—';
+
+      if (currency === 'PKR') {
+        // Pakistan Rupees — no decimals for large values
+        if (price >= 1000) {
+          return `₨${price.toLocaleString('en-PK', { maximumFractionDigits: 0 })}`;
+        }
+        return `₨${price.toFixed(2)}`;
+      }
+
+      // USD formatting
+      if (price >= 10000) {
+        return `$${price.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+      } else if (price >= 100) {
+        return `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      } else {
+        return `$${price.toFixed(2)}`;
+      }
+    }
+
+    /**
+     * Update a single card's UI
+     */
+    function updateCard(ticker, data, currency = 'USD') {
+      const priceEl  = document.getElementById(`price-${ticker}`);
+      const changeEl = document.getElementById(`change-${ticker}`);
+      const cardEl   = document.getElementById(`card-${ticker}`);
+
+      if (!priceEl || !changeEl || !cardEl) return;
+
+      // Remove loading state
+      priceEl.classList.remove('loading');
+      cardEl.classList.remove('error-state');
+
+      if (data.error && !data.price) {
+        // Complete failure — no data at all
+        priceEl.textContent = 'Unavailable';
+        priceEl.style.fontSize = '11px';
+        cardEl.classList.add('error-state');
+        changeEl.className = 'change-badge neutral';
+        changeEl.innerHTML = '<span class="change-arrow">●</span> <span>No data</span>';
+        return;
+      }
+
+      // Format and set price
+      const displayPrice = formatPrice(data.price, currency);
+      priceEl.textContent = displayPrice;
+      priceEl.style.fontSize = ''; // Reset to CSS default
+
+      // If stale, add subtle indicator
+      if (data.stale) {
+        priceEl.style.opacity = '0.6';
+      } else {
+        priceEl.style.opacity = '1';
+      }
+
+      // Flash animation if price changed
+      const oldPrice = lastPrices[ticker]?.price;
+      if (oldPrice && data.price && oldPrice !== data.price) {
+        cardEl.classList.remove('flash-up', 'flash-down');
+        void cardEl.offsetWidth; // Force reflow
+        cardEl.classList.add(data.price > oldPrice ? 'flash-up' : 'flash-down');
+      }
+
+      // Update change badge
+      const pctChange = data.change || 0;
+      const isUp   = pctChange > 0.005;
+      const isDown = pctChange < -0.005;
+
+      let direction, arrow;
+      if (isUp) {
+        direction = 'up';
+        arrow = '▲';
+      } else if (isDown) {
+        direction = 'down';
+        arrow = '▼';
+      } else {
+        direction = 'neutral';
+        arrow = '●';
+      }
+
+      changeEl.className = `change-badge ${direction}`;
+      changeEl.innerHTML = `<span class="change-arrow">${arrow}</span> <span>${pctChange >= 0 ? '+' : ''}${pctChange.toFixed(2)}%</span>`;
+
+      // Store for next comparison
+      lastPrices[ticker] = { price: data.price, change: data.change };
+    }
+
+
+    // ═════════════════════════════════════════════
+    //  MASTER FETCH — ORCHESTRATES ALL DATA
+    // ═════════════════════════════════════════════
+    async function fetchAllData() {
+      const statusDot  = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const lastUpd    = document.getElementById('lastUpdated');
+
+      statusText.textContent = 'Updating';
+      statusDot.className = 'status-dot';
+
+      let hasError = false;
+
+      try {
+        // Fire all fetches in parallel
+        const [psxData, cryptoData] = await Promise.all([
+          fetchPSXStocks(),
+          fetchCrypto(),
+        ]);
+
+        // ── Update PSX stock cards ──
+        for (const { symbol } of PSX_STOCKS) {
+          if (psxData[symbol]) {
+            updateCard(symbol, psxData[symbol], 'PKR');
+            if (psxData[symbol].error) hasError = true;
+          }
+        }
+
+        // ── Update crypto & commodity cards ──
+        for (const ticker of Object.keys(CRYPTO_IDS)) {
+          if (cryptoData[ticker]) {
+            updateCard(ticker, cryptoData[ticker], 'USD');
+            if (cryptoData[ticker].error) hasError = true;
+          }
+        }
+
+        // Update status
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
+        });
+
+        lastUpd.textContent = `Updated ${timeStr}`;
+
+        if (hasError) {
+          statusText.textContent = 'Partial';
+          statusDot.className = 'status-dot';
+          statusDot.style.background = '#ffab40';
+        } else {
+          statusText.textContent = 'Live';
+          statusDot.className = 'status-dot';
+          statusDot.style.background = '';
+        }
+
+      } catch (err) {
+        console.error('Master fetch error:', err);
+        statusText.textContent = 'Error';
+        statusDot.className = 'status-dot error';
+        lastUpd.textContent = 'Update failed — retrying…';
+      }
+    }
+
+
+    // ═════════════════════════════════════════════
+    //  REFRESH TIMER & PROGRESS BAR
+    // ═════════════════════════════════════════════
+    function startRefreshCycle() {
+      // Clear any existing timers
+      clearInterval(refreshTimer);
+      clearInterval(progressTimer);
+
+      const bar = document.getElementById('refreshBarFill');
+      let elapsed = 0;
+      const step = 1000; // update progress every second
+
+      // Reset progress bar
+      bar.style.width = '0%';
+
+      // Progress bar animation
+      progressTimer = setInterval(() => {
+        elapsed += step;
+        const pct = Math.min((elapsed / REFRESH_INTERVAL_MS) * 100, 100);
+        bar.style.width = `${pct}%`;
+      }, step);
+
+      // Schedule next data fetch
+      refreshTimer = setTimeout(async () => {
+        clearInterval(progressTimer);
+        bar.style.width = '100%';
+        await fetchAllData();
+        startRefreshCycle(); // restart
+      }, REFRESH_INTERVAL_MS);
+    }
+
+    /**
+     * Manual refresh — triggered by button click
+     */
+    async function manualRefresh() {
+      const btn = document.getElementById('refreshBtn');
+      btn.classList.add('refreshing');
+      btn.disabled = true;
+
+      await fetchAllData();
+      startRefreshCycle(); // Reset the auto-refresh timer
+
+      btn.classList.remove('refreshing');
+      btn.disabled = false;
+    }
+
+
+    // ═════════════════════════════════════════════
+    //  INIT
+    // ═════════════════════════════════════════════
+    (async function init() {
+      // Initial data fetch
+      await fetchAllData();
+
+      // Start auto-refresh cycle
+      startRefreshCycle();
+    })();
+  </script>
+
+</body>
+</html>
